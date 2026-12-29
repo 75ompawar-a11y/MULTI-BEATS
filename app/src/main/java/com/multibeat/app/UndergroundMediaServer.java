@@ -44,7 +44,7 @@ public final class UndergroundMediaServer {
         if (!cacheDir.exists()) cacheDir.mkdirs();
         // Enforce strict 150 MB rolling cap by evicting oldest played/unplayed chunks
         while (currentCacheBytes.get() + data.length > MAX_CACHE_BYTES && !chunkCache.isEmpty()) {
-            Iterator> it = chunkCache.entrySet().iterator();
+            Iterator<Map.Entry<Integer, File>> it = chunkCache.entrySet().iterator();
             Map.Entry<Integer, File> oldest = it.next();
             long len = oldest.getValue().length();
             try { oldest.getValue().delete(); } catch (Exception ignored) {}
