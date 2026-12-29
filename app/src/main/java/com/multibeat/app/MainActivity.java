@@ -100,6 +100,19 @@ public final class MainActivity extends AppCompatActivity {
         });
     }
 
+    private MultiPathSyncManager multiPathSync;
+    private UndergroundMediaServer undergroundServer;
+
+    private MultiPathSyncManager getMultiPath() {
+        if (multiPathSync == null) multiPathSync = new MultiPathSyncManager(getApplicationContext());
+        return multiPathSync;
+    }
+
+    private UndergroundMediaServer getUnderground() {
+        if (undergroundServer == null) undergroundServer = new UndergroundMediaServer(getApplicationContext());
+        return undergroundServer;
+    }
+
     public final class NativeBridge {
         @JavascriptInterface
         public String getInitialState() {
@@ -125,6 +138,8 @@ public final class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void startHostMode() {
+            getMultiPath().startStreamerBeacons();
+            getUnderground().startStreamerServer();
             hotspotManager.startLocalHotspot(new HotspotManager.HotspotCallback() {
                 @Override
                 public void onHotspotReady(String ssid, String password, String qrPayload) {
@@ -151,6 +166,7 @@ public final class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void startSoundboxMode() {
+            getMultiPath().startReceiverDiscovery();
             Intent svc = new Intent(MainActivity.this, SyncAudioService.class);
             svc.setAction(SyncAudioService.ACTION_START_CLIENT);
             ContextCompat.startForegroundService(MainActivity.this, svc);
@@ -253,6 +269,8 @@ public final class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void stopSession() {
+            getMultiPath().stop();
+            getUnderground().stop();
             try {
                 android.content.Intent svc = new android.content.Intent(MainActivity.this, SyncAudioService.class);
                 svc.setAction("com.multibeat.STOP");
@@ -260,6 +278,17 @@ public final class MainActivity extends AppCompatActivity {
             } catch (Exception ignored) {}
             setSosLight(false);
             setKeepScreenOn(false);
+        }
+
+        @JavascriptInterface
+        public String getSyncHealthJson() {
+            MultiPathSyncManager m = getMultiPath();
+            UndergroundMediaServer u = getUnderground();
+            return "{\"healthy\":" + m.isHealthy()
+                    + ",\"mask\":" + m.getHealthMask()
+                    + ",\"hostIp\":\"" + m.getActiveHostIp() + "\""
+                    + ",\"bestRttMs\":" + m.getBestRttMs()
+                    + ",\"cacheBytes\":" + u.getCacheUsedBytes() + "}";
         }
 
         @JavascriptInterface
