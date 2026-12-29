@@ -155,7 +155,6 @@ class MultiBeatService : Service() {
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setSilent(true)
                 .build()
         } else {
             @Suppress("DEPRECATION")
