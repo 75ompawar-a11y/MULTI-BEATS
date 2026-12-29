@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>MULTI-BEAT 0.2</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated Splash Screen -->
+  <div id="splash">
+    <div class="splash-title">MULTI-BEAT</div>
+    <div class="splash-sub">UPGRADE 0.2 • ZERO-LAG SYNC</div>
+  </div>
+
+  <!-- First-Time Setup Modal (asks name once only) -->
+  <div id="nameModal" class="modal hidden">
+    <div class="modal-card">
+      <h2>Enter Your Name</h2>
+      <p>Shown to the Hotspot Host during connection. Asked only once.</p>
+      <input id="nameInput" type="text" maxlength="24" placeholder="e.g. Rahul / Priya" />
+      <button class="btn btn-primary" style="width:100%" onclick="saveFirstName()">CONTINUE</button>
+    </div>
+  </div>
+
+  <!-- Main Minimal Vice City UI -->
+  <div class="app">
+    <div class="top-bar">
+      <div class="brand">MULTI-BEAT</div>
+      <div id="userBadge" class="user-pill">Student</div>
+    </div>
+
+    <div class="hero-card">
+      <img src="img/hero_banner.png" alt="MULTI-BEAT Neon Sound System" />
+      <div class="hero-overlay">
+        <div id="roleBadge" class="role-badge">READY • HOTSPOT AUTO-SYNC</div>
+        <div class="eq-bars">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Role Trigger (no choose song, no pause/play clutter) -->
+    <div class="card">
+      <div class="card-title">
+        <span>CONNECTION MODE</span>
+        <span>V0.2</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="startHost()">HOST (HOTSPOT)</button>
+        <button class="btn btn-secondary" onclick="startSoundbox()">SOUNDBOX</button>
+      </div>
+    </div>
+
+    <!-- Host Hotspot QR Code (only shown when Host starts) -->
+    <div id="qrCard" class="card hidden" style="display:none;">
+      <div class="card-title">
+        <span>HOTSPOT QR CODE</span>
+        <span>SCAN TO JOIN</span>
+      </div>
+      <div class="qr-wrap">
+        <canvas id="qrBox" width="180" height="180"></canvas>
+        <div id="hotspotCreds" class="hotspot-creds">Starting Local Hotspot...</div>
+      </div>
+    </div>
+
+    <!-- Separate Lists: Available & Connected Devices -->
+    <div class="card">
+      <div class="card-title">
+        <span>AVAILABLE DEVICES</span>
+        <span id="availCount">0</span>
+      </div>
+      <div id="availList" class="empty-note">Waiting for nearby hotspot devices...</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>CONNECTED DEVICES</span>
+        <span id="connCount">0</span>
+      </div>
+      <div id="connList" class="empty-note">No soundboxes connected yet.</div>
+    </div>
+
+    <!-- Shield & Break Mode -->
+    <div class="card">
+      <div class="card-title">
+        <span>BACKGROUND SHIELD</span>
+        <span>SILENT</span>
+      </div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="btn btn-secondary" onclick="setPlay(true)">STAY &amp; PLAY</button>
+        <button class="btn btn-secondary" onclick="setPlay(false)">STAY &amp; MUTE</button>
+      </div>
+      <div class="toggle-line">
+        <span>Block Notifications (DND)</span>
+        <button class="btn btn-danger" onclick="enableDnd()">ENABLE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
