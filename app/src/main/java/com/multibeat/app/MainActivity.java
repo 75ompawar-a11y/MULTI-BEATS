@@ -191,6 +191,23 @@ public final class MainActivity extends AppCompatActivity {
         public String getDevicesSnapshot() {
             return SyncAudioService.registry.snapshotJson().toString();
         }
+        @JavascriptInterface
+        public String generateQrDataUrl(String payload) {
+            if (payload == null || payload.isEmpty()) return "";
+            try {
+                int size = 512;
+                java.util.Map<com.google.zxing.EncodeHintType, Object> h = new java.util.EnumMap<>(com.google.zxing.EncodeHintType.class);
+                h.put(com.google.zxing.EncodeHintType.ERROR_CORRECTION, com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M);
+                h.put(com.google.zxing.EncodeHintType.MARGIN, 2);
+                com.google.zxing.common.BitMatrix m = new com.google.zxing.qrcode.QRCodeWriter().encode(payload, com.google.zxing.BarcodeFormat.QR_CODE, size, size, h);
+                int[] px = new int[size * size];
+                for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) px[y * size + x] = m.get(x, y) ? android.graphics.Color.BLACK : android.graphics.Color.WHITE;
+                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(px, size, size, android.graphics.Bitmap.Config.ARGB_8888);
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+                return "data:image/png;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
     }
     @Override
     protected void onDestroy() {

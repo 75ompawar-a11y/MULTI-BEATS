@@ -130,39 +130,13 @@
 
   // Deterministic offline visual QR pattern fallback (replace with ZXing matrix for camera-scan production builds)
   function renderMatrixPreview(payload) {
-    const canvas = document.getElementById("qrBox");
-    const ctx = canvas.getContext("2d");
-    const size = 21;
-    const cell = Math.floor(canvas.width / size);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#09030b";
-
-    function drawFinder(r, c) {
-      for (let i = 0; i < 7; i++) {
-        for (let j = 0; j < 7; j++) {
-          const border = i === 0 || i === 6 || j === 0 || j === 6;
-          const inner = i >= 2 && i <= 4 && j >= 2 && j <= 4;
-          if (border || inner) ctx.fillRect((c + j) * cell, (r + i) * cell, cell, cell);
-        }
-      }
+    const c = document.getElementById("qrBox"), ctx = c.getContext("2d");
+    if (native && typeof native.generateQrDataUrl === "function") {
+      const u = native.generateQrDataUrl(payload);
+      if (u) { const img = new Image(); img.onload = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(img, 0, 0, c.width, c.height); }; img.src = u; return; }
     }
-    drawFinder(0, 0);
-    drawFinder(0, size - 7);
-    drawFinder(size - 7, 0);
-
-    let hash = 2166136261;
-    for (let i = 0; i < payload.length; i++) {
-      hash ^= payload.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        const inFinder = (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
-        if (inFinder) continue;
-        hash = Math.imul(hash ^ (r * 31 + c), 16777619);
-        if ((hash & 1) === 1) ctx.fillRect(c * cell, r * cell, cell, cell);
-      }
-    }
+    ctx.fillStyle = "#180a22"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "#ff8fab"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("QR needs Android app", c.width / 2, c.height / 2);
   }
 })();

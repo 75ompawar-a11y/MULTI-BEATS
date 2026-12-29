@@ -1,64 +1,35 @@
 name: Build MULTI-BEAT v0.2 APK
-
 on:
   push:
     branches: [main, master, v0.2-audit-fixes]
   pull_request:
     branches: [main, master]
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          packages: platform-tools
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-      - name: Install Android SDK components
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Setup Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Verify Python Sync Engine Tests
-        run: python3 tools/sync_simulator.py
-
-      - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace --no-daemon
-
-      - name: Build Release APK
-        run: gradle assembleRelease --stacktrace --no-daemon
-        continue-on-error: true
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MULTI-BEAT-v0.2-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-
-      - name: Upload Release APK
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: MULTI-BEAT-v0.2-release-apk
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: ignore
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v4
+        with: { packages: platform-tools, accept-android-sdk-licenses: true, log-accepted-android-sdk-licenses: false }
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: python3 tools/sync_simulator.py
+      - run: gradle assembleRelease --stacktrace --no-daemon
+      - name: Sign & Zipalign (v1 + v2 + v3)
+        run: |
+          BT="$ANDROID_SDK_ROOT/build-tools/35.0.0"
+          U=$(ls app/build/outputs/apk/release/*unsigned*.apk | head -n 1)
+          A="app/build/outputs/apk/release/aligned.apk"
+          S="app/build/outputs/apk/release/MULTI-BEAT-v0.2-release-signed.apk"
+          keytool -genkeypair -v -keystore rel.jks -alias multibeat -keyalg RSA -keysize 2048 -validity 10000 -storepass multibeat123 -keypass multibeat123 -dname "CN=MultiBeat,O=MultiBeat,C=IN"
+          "$BT/zipalign" -f -p 4 "$U" "$A"
+          "$BT/apksigner" sign --ks rel.jks --ks-key-alias multibeat --ks-pass pass:multibeat123 --key-pass pass:multibeat123 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out "$S" "$A"
+          "$BT/apksigner" verify --verbose "$S"
+      - uses: actions/upload-artifact@v4
+        with: { name: MULTI-BEAT-v0.2-release-signed-apk, path: app/build/outputs/apk/release/MULTI-BEAT-v0.2-release-signed.apk, if-no-files-found: error }

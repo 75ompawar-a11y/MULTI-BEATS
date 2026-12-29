@@ -7,3 +7,6 @@
 -dontusemixedcaseclassnames
 -repackageclasses 'mb'
 -allowaccessmodification
+
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**
