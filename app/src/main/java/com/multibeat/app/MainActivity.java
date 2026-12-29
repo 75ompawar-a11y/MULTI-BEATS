@@ -192,6 +192,77 @@ public final class MainActivity extends AppCompatActivity {
             return SyncAudioService.registry.snapshotJson().toString();
         }
         @JavascriptInterface
+        public void setKeepScreenOn(boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
+        private volatile boolean sosRunning = false;
+        private Thread sosThread = null;
+
+        @JavascriptInterface
+        public void setSosLight(boolean on) {
+            if (!on) {
+                sosRunning = false;
+                if (sosThread != null) { sosThread.interrupt(); sosThread = null; }
+                setTorchSafe(false);
+                return;
+            }
+            if (sosRunning) return;
+            sosRunning = true;
+            sosThread = new Thread(() -> {
+                int[] p = {180,180,180,180,180,450, 550,180,550,180,550,450, 180,180,180,180,180,900};
+                while (sosRunning) {
+                    for (int i = 0; i < p.length && sosRunning; i++) {
+                        setTorchSafe(i % 2 == 0);
+                        try { Thread.sleep(p[i]); } catch (InterruptedException e) { break; }
+                    }
+                }
+                setTorchSafe(false);
+            });
+            sosThread.start();
+        }
+
+        private void setTorchSafe(boolean on) {
+            try {
+                android.hardware.camera2.CameraManager cm =
+                        (android.hardware.camera2.CameraManager) getSystemService(android.content.Context.CAMERA_SERVICE);
+                if (cm == null) return;
+                for (String id : cm.getCameraIdList()) {
+                    Boolean f = cm.getCameraCharacteristics(id)
+                            .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                    if (Boolean.TRUE.equals(f)) { cm.setTorchMode(id, on); break; }
+                }
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void setupStartupPermissions() {
+            runOnUiThread(() -> {
+                try {
+                    android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+                    if (nm != null && !nm.isNotificationPolicyAccessGranted()) {
+                        startActivity(new android.content.Intent(
+                                android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                    }
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void stopSession() {
+            try {
+                android.content.Intent svc = new android.content.Intent(MainActivity.this, SyncAudioService.class);
+                svc.setAction("com.multibeat.STOP");
+                startService(svc);
+            } catch (Exception ignored) {}
+            setSosLight(false);
+            setKeepScreenOn(false);
+        }
+
+        @JavascriptInterface
         public String generateQrDataUrl(String payload) {
             if (payload == null || payload.isEmpty()) return "";
             try {

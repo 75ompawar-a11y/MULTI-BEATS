@@ -3,101 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>MULTI-BEAT 0.2</title>
+  <title>MULTI-BEAT</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Animated Splash Screen -->
-  <div id="splash">
-    <div class="splash-title">MULTI-BEAT</div>
-    <div class="splash-sub">UPGRADE 0.2 • ZERO-LAG SYNC</div>
-  </div>
-
-  <!-- First-Time Setup Modal (asks name once only) -->
+  <div id="splash"><div class="splash-title">MULTI-BEAT</div><div class="splash-sub">ZERO-LAG HOTSPOT SYNC</div></div>
   <div id="nameModal" class="modal hidden">
     <div class="modal-card">
-      <h2>Enter Your Name</h2>
-      <p>Shown to the Hotspot Host during connection. Asked only once.</p>
-      <input id="nameInput" type="text" maxlength="24" placeholder="e.g. Rahul / Priya" />
-      <button class="btn btn-primary" style="width:100%" onclick="saveFirstName()">CONTINUE</button>
+      <h2>Welcome to MULTI-BEAT</h2>
+      <p>Enter your name once. Next we'll set up DND &amp; Hotspot permissions.</p>
+      <input id="nameInput" type="text" maxlength="24" placeholder="e.g. Om / Rahul" />
+      <button class="btn btn-primary full" onclick="finishSetup()">CONTINUE &amp; SETUP</button>
     </div>
   </div>
-
-  <!-- Main Minimal Vice City UI -->
-  <div class="app">
-    <div class="top-bar">
-      <div class="brand">MULTI-BEAT</div>
-      <div id="userBadge" class="user-pill">Student</div>
-    </div>
-
-    <div class="hero-card">
-      <img src="img/hero_banner.png" alt="MULTI-BEAT Neon Sound System" />
-      <div class="hero-overlay">
-        <div id="roleBadge" class="role-badge">READY • HOTSPOT AUTO-SYNC</div>
-        <div class="eq-bars">
-          <span></span><span></span><span></span><span></span><span></span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Role Trigger (no choose song, no pause/play clutter) -->
-    <div class="card">
-      <div class="card-title">
-        <span>CONNECTION MODE</span>
-        <span>V0.2</span>
-      </div>
-      <div class="btn-row">
-        <button class="btn btn-primary" onclick="startHost()">HOST (HOTSPOT)</button>
-        <button class="btn btn-secondary" onclick="startSoundbox()">SOUNDBOX</button>
-      </div>
-    </div>
-
-    <!-- Host Hotspot QR Code (only shown when Host starts) -->
-    <div id="qrCard" class="card hidden" style="display:none;">
-      <div class="card-title">
-        <span>HOTSPOT QR CODE</span>
-        <span>SCAN TO JOIN</span>
-      </div>
-      <div class="qr-wrap">
-        <canvas id="qrBox" width="180" height="180"></canvas>
-        <div id="hotspotCreds" class="hotspot-creds">Starting Local Hotspot...</div>
-      </div>
-    </div>
-
-    <!-- Separate Lists: Available & Connected Devices -->
-    <div class="card">
-      <div class="card-title">
-        <span>AVAILABLE DEVICES</span>
-        <span id="availCount">0</span>
-      </div>
-      <div id="availList" class="empty-note">Waiting for nearby hotspot devices...</div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <span>CONNECTED DEVICES</span>
-        <span id="connCount">0</span>
-      </div>
-      <div id="connList" class="empty-note">No soundboxes connected yet.</div>
-    </div>
-
-    <!-- Shield & Break Mode -->
-    <div class="card">
-      <div class="card-title">
-        <span>BACKGROUND SHIELD</span>
-        <span>SILENT</span>
-      </div>
-      <div class="btn-row" style="margin-bottom:8px;">
-        <button class="btn btn-secondary" onclick="setPlay(true)">STAY &amp; PLAY</button>
-        <button class="btn btn-secondary" onclick="setPlay(false)">STAY &amp; MUTE</button>
-      </div>
-      <div class="toggle-line">
-        <span>Block Notifications (DND)</span>
-        <button class="btn btn-danger" onclick="enableDnd()">ENABLE</button>
-      </div>
+  <div id="homeView" class="view hidden">
+    <div class="top-bar"><div class="brand">MULTI-BEAT</div><div id="userBadge" class="user-pill">User</div></div>
+    <div class="role-grid">
+      <button class="role-card streamer" onclick="openStreamer()"><div class="role-icon">&#9658;</div><div class="role-name">STREAMER</div><div class="role-desc">Auto Hotspot &amp; Live Broadcast</div></button>
+      <button class="role-card receiver" onclick="openReceiver()"><div class="role-icon">&#128266;</div><div class="role-name">RECEIVER</div><div class="role-desc">Full-Screen Soundbox Mode</div></button>
     </div>
   </div>
-
+  <div id="streamerView" class="view hidden">
+    <div class="top-bar"><button class="icon-back" onclick="goHome()">&#8592;</button><div class="brand">STREAMER</div><div id="liveDot" class="live-pill">LIVE</div></div>
+    <div class="card"><div class="card-title"><span>SCAN TO JOIN HOTSPOT</span><span>QR</span></div><div class="qr-wrap"><canvas id="qrBox" width="210" height="210"></canvas><div id="qrStatus" class="qr-status">Starting hotspot...</div></div></div>
+    <div class="card"><div class="card-title"><span>AVAILABLE DEVICES</span><span id="availCount">0</span></div><div id="availList" class="empty-note">Waiting for receivers...</div></div>
+    <div class="card"><div class="card-title"><span>CONNECTED DEVICES</span><span id="connCount">0</span></div><div id="connList" class="empty-note">No receivers connected.</div></div>
+  </div>
+  <div id="receiverView" class="receiver-full hidden">
+    <div class="moving-bg"></div><div class="plasma-wave w1"></div><div class="plasma-wave w2"></div><div class="speaker-mesh"></div>
+    <button id="rxBackBtn" class="rx-back ui-reveal" onclick="rxBackClick(event)">&#8592; Back</button>
+    <div class="rx-center"><div class="rx-brand">MULTI-BEAT</div><div id="rxStatus" class="rx-status">SOUNDBOX ACTIVE</div><div class="eq-bars"><span></span><span></span><span></span><span></span><span></span></div></div>
+    <div id="rxControls" class="rx-controls ui-reveal"><button id="lockBtn" class="rx-btn" onclick="toggleRxLock(event)">&#128275; Lock</button><button id="sosBtn" class="rx-btn sos" onclick="toggleSos(event)">&#128680; SOS</button></div>
+    <div id="lockOverlay" class="lock-overlay hidden" onclick="handleLockedTap(event)"><div class="lock-pill">&#128274; Locked &bull; Double-tap to unlock</div></div>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

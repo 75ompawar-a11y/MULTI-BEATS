@@ -284,6 +284,8 @@ public final class SyncAudioService extends Service {
 
     @SuppressLint("MissingPermission")
     private void runHostAudioBroadcast(int gen) {
+        try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO); } catch (Throwable ignored) {}
+
         try {
             DatagramSocket as = new DatagramSocket();
             audioSocket = as;
@@ -401,6 +403,8 @@ public final class SyncAudioService extends Service {
     }
 
     private void runClientAudioReceiver(int gen) {
+        try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO); } catch (Throwable ignored) {}
+
         try {
             DatagramSocket as = new DatagramSocket(AUDIO_PORT);
             as.setReuseAddress(true);
@@ -433,6 +437,8 @@ public final class SyncAudioService extends Service {
     }
 
     private void runClientAudioPlayout(int gen) {
+        try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO); } catch (Throwable ignored) {}
+
         try {
             int minBuf = Math.max(FRAME_BYTES * 6, AudioTrack.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG_OUT, PCM_FORMAT));
             audioTrack = new AudioTrack.Builder()

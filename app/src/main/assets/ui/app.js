@@ -1,142 +1,90 @@
 (function () {
-  const native = window.MultiBeatNative || null;
-  let currentName = "";
+  const n = window.MultiBeatNative || null;
+  let name = "", poll = null, rt = null, locked = false, sos = false, lastTap = 0;
+  const $ = id => document.getElementById(id);
+  const show = id => ["homeView","streamerView","receiverView"].forEach(v => $(v).classList.toggle("hidden", v !== id));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-  // Dismiss slow-mo splash after animation finishes
   setTimeout(() => {
-    document.getElementById("splash").classList.add("hidden");
-    initApp();
-  }, 3700);
+    $("splash").classList.add("out");
+    if (n) try { name = JSON.parse(n.getInitialState()).userName || ""; } catch (e) {}
+    if (!name) $("nameModal").classList.remove("hidden");
+    else { $("userBadge").textContent = name; show("homeView"); }
+    const rx = $("receiverView");
+    rx.addEventListener("touchstart", reveal, { passive: true });
+    rx.addEventListener("click", reveal);
+  }, 2400);
 
-  function initApp() {
-    if (native) {
-      try {
-        const state = JSON.parse(native.getInitialState());
-        currentName = state.userName || "";
-        if (state.isRunning) {
-          document.getElementById("roleBadge").textContent =
-            state.isHost ? "LIVE • HOST / ADMIN" : "LIVE • SOUNDBOX";
-        }
-      } catch (e) {}
-    }
-    if (!currentName) {
-      document.getElementById("nameModal").classList.remove("hidden");
-    } else {
-      document.getElementById("userBadge").textContent = currentName;
-    }
-    setInterval(refreshDevices, 1200);
+  window.finishSetup = function () {
+    name = $("nameInput").value.trim() || "User";
+    $("userBadge").textContent = name;
+    $("nameModal").classList.add("hidden");
+    if (n) { n.saveUserName(name); n.setupStartupPermissions && n.setupStartupPermissions(); }
+    show("homeView");
+  };
+
+  window.openStreamer = function () {
+    show("streamerView");
+    $("qrStatus").textContent = "Starting hotspot automatically...";
+    if (n) { n.setKeepScreenOn && n.setKeepScreenOn(true); n.startHostMode(); }
+    if (poll) clearInterval(poll);
+    poll = setInterval(refresh, 1000);
+  };
+
+  window.openReceiver = function () {
+    show("receiverView");
+    locked = false;
+    $("lockOverlay").classList.add("hidden");
+    if (n) { n.setKeepScreenOn && n.setKeepScreenOn(true); n.startSoundboxMode(); }
+    reveal();
+  };
+
+  window.goHome = function () {
+    if (poll) { clearInterval(poll); poll = null; }
+    sos = false; $("sosBtn").classList.remove("active");
+    if (n && n.stopSession) n.stopSession();
+    show("homeView");
+  };
+
+  function reveal() {
+    if (locked) return;
+    $("rxBackBtn").classList.add("show"); $("rxControls").classList.add("show");
+    if (rt) clearTimeout(rt);
+    rt = setTimeout(() => { $("rxBackBtn").classList.remove("show"); $("rxControls").classList.remove("show"); }, 4000);
   }
 
-  window.saveFirstName = function () {
-    const val = document.getElementById("nameInput").value.trim() || "Student";
-    currentName = val;
-    document.getElementById("userBadge").textContent = val;
-    document.getElementById("nameModal").classList.add("hidden");
-    if (native) native.saveUserName(val);
-  };
+  window.rxBackClick = e => { e.stopPropagation(); if ($("rxBackBtn").classList.contains("show") && !locked) goHome(); };
+  window.toggleRxLock = e => { e.stopPropagation(); locked = true; $("rxBackBtn").classList.remove("show"); $("rxControls").classList.remove("show"); $("lockOverlay").classList.remove("hidden"); };
+  window.handleLockedTap = e => { e.stopPropagation(); const now = Date.now(); if (now - lastTap < 420) { locked = false; $("lockOverlay").classList.add("hidden"); reveal(); } lastTap = now; };
+  window.toggleSos = e => { e.stopPropagation(); sos = !sos; $("sosBtn").classList.toggle("active", sos); if (n && n.setSosLight) n.setSosLight(sos); reveal(); };
 
-  window.startHost = function () {
-    document.getElementById("qrCard").style.display = "block";
-    document.getElementById("roleBadge").textContent = "HOST • BROADCASTING LIVE";
-    if (native) native.startHostMode();
-    else renderMatrixPreview("WIFI:T:WPA;S:MULTI-BEAT-DEMO;P:hostel2026;;");
+  window.onRoleStarted = r => { if (r === "soundbox") $("rxStatus").textContent = "LIVE • SYNCED SOUNDBOX"; };
+  window.onHotspotInfo = info => {
+    $("qrStatus").textContent = "Receivers scan QR to connect";
+    if (!n || !n.generateQrDataUrl || !info.qr) return;
+    const u = n.generateQrDataUrl(info.qr);
+    if (!u) return;
+    const c = $("qrBox"), ctx = c.getContext("2d"), img = new Image();
+    img.onload = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0,0,c.width,c.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(img,0,0,c.width,c.height); };
+    img.src = u;
   };
+  window.onHotspotError = msg => { $("qrStatus").textContent = msg || "Enable Hotspot / Location permission"; };
 
-  window.startSoundbox = function () {
-    document.getElementById("qrCard").style.display = "none";
-    document.getElementById("roleBadge").textContent = "SOUNDBOX • AUTO-SYNCING";
-    if (native) native.startSoundboxMode();
-  };
-
-  window.setPlay = function (enabled) {
-    if (native) native.setPlayEnabled(enabled);
-    document.getElementById("roleBadge").textContent = enabled
-      ? "LIVE • SYNCED & PLAYING"
-      : "CONNECTED • MUTED BREAK";
-  };
-
-  window.enableDnd = function () {
-    if (native) native.toggleDndShield(true);
-  };
-
-  window.onRoleStarted = function (role) {
-    document.getElementById("roleBadge").textContent =
-      role === "host" ? "LIVE • HOST / ADMIN" : "LIVE • SOUNDBOX";
-  };
-
-  window.onHotspotInfo = function (info) {
-    document.getElementById("qrCard").style.display = "block";
-    document.getElementById("hotspotCreds").textContent =
-      "SSID: " + info.ssid + "  |  PASS: " + (info.password || "(open)");
-    renderMatrixPreview(info.qr);
-  };
-
-  window.onHotspotError = function (reason) {
-    document.getElementById("hotspotCreds").textContent = reason;
-  };
-
-  function refreshDevices() {
-    if (!native) return;
+  function refresh() {
+    if (!n) return;
     try {
-      const snap = JSON.parse(native.getDevicesSnapshot());
-      renderList("availList", "availCount", snap.available || [], false);
-      renderList("connList", "connCount", snap.connected || [], true);
+      const s = JSON.parse(n.getDevicesSnapshot());
+      draw("availList", "availCount", s.available || [], false);
+      draw("connList", "connCount", s.connected || [], true);
     } catch (e) {}
   }
-
-  function renderList(elId, countId, list, isConnected) {
-    const el = document.getElementById(elId);
-    document.getElementById(countId).textContent = String(list.length);
-    if (!list.length) {
-      el.className = "empty-note";
-      el.textContent = isConnected
-        ? "No soundboxes connected yet."
-        : "Waiting for nearby hotspot devices...";
-      return;
-    }
+  function draw(id, cid, list, conn) {
+    $(cid).textContent = String(list.length);
+    const el = $(id);
+    if (!list.length) { el.className = "empty-note"; el.textContent = conn ? "No receivers connected." : "Waiting for receivers..."; return; }
     el.className = "";
-    el.innerHTML = list.map((d) => {
-      const btn = isConnected
-        ? `<button class="btn btn-danger" onclick="removeDev('${d.id}')">REMOVE</button>`
-        : `<button class="btn btn-primary" style="padding:7px 12px;font-size:0.74rem;" onclick="approveDev('${d.id}')">CONNECT</button>`;
-      const meta = isConnected
-        ? `${d.ip} • Lag: ${d.rttMs || 0} ms${d.muted ? " • Muted" : ""}`
-        : `${d.ip} • Tap to approve`;
-      return `<div class="device-row">
-                <div>
-                  <div class="device-name">${escapeHtml(d.name)}</div>
-                  <div class="device-meta">${escapeHtml(meta)}</div>
-                </div>
-                ${btn}
-              </div>`;
-    }).join("");
+    el.innerHTML = list.map(d => `<div class="device-row"><div><div class="device-name">${esc(d.name)}</div><div class="device-meta">${conn ? (d.rttMs||0)+" ms lag" : "Tap to connect"}</div></div><button class="btn ${conn?"btn-danger":"btn-primary"}" onclick="${conn?"rm":"ok"}('${d.id}')">${conn?"REMOVE":"CONNECT"}</button></div>`).join("");
   }
-
-  window.approveDev = function (id) {
-    if (native) native.approveDevice(id);
-    setTimeout(refreshDevices, 200);
-  };
-
-  window.removeDev = function (id) {
-    if (native) native.removeDevice(id);
-    setTimeout(refreshDevices, 200);
-  };
-
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[c]));
-  }
-
-  // Deterministic offline visual QR pattern fallback (replace with ZXing matrix for camera-scan production builds)
-  function renderMatrixPreview(payload) {
-    const c = document.getElementById("qrBox"), ctx = c.getContext("2d");
-    if (native && typeof native.generateQrDataUrl === "function") {
-      const u = native.generateQrDataUrl(payload);
-      if (u) { const img = new Image(); img.onload = () => { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(img, 0, 0, c.width, c.height); }; img.src = u; return; }
-    }
-    ctx.fillStyle = "#180a22"; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.fillStyle = "#ff8fab"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("QR needs Android app", c.width / 2, c.height / 2);
-  }
+  window.ok = id => { if (n) n.approveDevice(id); setTimeout(refresh, 180); };
+  window.rm = id => { if (n) n.removeDevice(id); setTimeout(refresh, 180); };
 })();
