@@ -23,6 +23,7 @@ android {
                 "proguard-rules.pro"
             )
         }
+
         debug {
             isMinifyEnabled = false
         }
@@ -32,6 +33,17 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+configurations.configureEach {
+    exclude(
+        group = "org.jetbrains.kotlin",
+        module = "kotlin-stdlib-jdk7"
+    )
+    exclude(
+        group = "org.jetbrains.kotlin",
+        module = "kotlin-stdlib-jdk8"
+    )
 }
 
 dependencies {
